@@ -12,7 +12,8 @@ header h1{margin:0;font-size:32px;letter-spacing:2px}
 .wrap{max-width:700px;margin:auto;padding:16px}
 .page{display:none}.page.aktif{display:block}
 .card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 5px 20px #0001;text-align:center;margin-bottom:14px}
-.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:15px;border-radius:15px;font-weight:bold;text-decoration:none;text-align:center;border:0;width:100%}
+.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:15px;border-radius:15px;font-weight:bold;text-decoration:none;text-align:center;border:0;width:100%;cursor:pointer}
+.btn-putih{background:#fff;color:#222;border:1px solid #ddd}
 .filter{display:flex;gap:8px;overflow:auto;padding:14px 0}
 .filter button{border:0;padding:10px 18px;border-radius:30px;background:#fff;font-weight:bold}
 .filter button.aktif{background:#d90000;color:#fff}
@@ -25,6 +26,7 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:15px}
 nav{position:fixed;bottom:12px;left:12px;right:12px;background:#fff;border-radius:30px;display:flex;justify-content:space-around;padding:10px;box-shadow:0 5px 25px #0002;text-align:center}
 nav button{background:none;border:0;font-size:13px;cursor:pointer}
 nav button.aktif{color:#d90000;font-weight:bold}
+#foto{width:80px;height:80px;border-radius:50%;display:none;margin:auto}
 </style>
 </head>
 <body>
@@ -42,7 +44,7 @@ nav button.aktif{color:#d90000;font-weight:bold}
 
   <section id="akun" class="page">
     <h2>Akun Free Fire</h2>
-    <div class="card"><p>Belum ada stok akun.</p><p>Chat admin buat tanya stok.</p><a class="btn" href="https://wa.me/6285119043318?text=Bang,%20ada%20stok%20akun%20FF%20nggak?" target="_blank">Chat Admin</a></div>
+    <div class="card"><p>Belum ada stok akun.</p><a class="btn" href="https://wa.me/6285119043318?text=Bang,%20ada%20stok%20akun%20FF%20nggak?" target="_blank">Chat Admin</a></div>
   </section>
 
   <section id="uid" class="page">
@@ -59,6 +61,13 @@ nav button.aktif{color:#d90000;font-weight:bold}
 
   <section id="profil" class="page">
     <h2>Profil</h2>
+    <div class="card">
+      <img id="foto" alt="Foto profil">
+      <h3 id="nama">Belum Login</h3>
+      <p id="email">Login pake Google biar nama lu muncul di sini</p>
+      <button class="btn btn-putih" id="btnLogin">🔵 Login dengan Google</button>
+      <button class="btn" id="btnLogout" style="display:none;margin-top:10px">Logout</button>
+    </div>
     <div class="card"><h3>ALLSTORE</h3><p>Admin: 085119043318</p><a class="btn" href="https://wa.me/6285119043318" target="_blank">Hubungi Admin</a></div>
   </section>
 </div>
@@ -73,10 +82,7 @@ nav button.aktif{color:#d90000;font-weight:bold}
 
 <script>
 const WA="6285119043318";
-const produk=[
-  {uid:"18881888899",harga:8000},
-  {uid:"16922777797",harga:3000},
-];
+const produk=[{uid:"18881888899",harga:8000},{uid:"16922777797",harga:3000}];
 function buka(id){
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("aktif"));
   document.getElementById(id).classList.add("aktif");
@@ -85,20 +91,45 @@ function buka(id){
 }
 let hargaAktif=0;
 const hargaList=[0,...new Set(produk.map(p=>p.harga))];
-function renderFilter(){
-  filter.innerHTML=hargaList.map(h=>`<button class="${h===hargaAktif?'aktif':''}" onclick="pilihHarga(${h})">${h===0?'Semua':(h/1000)+'K'}</button>`).join("");
-}
+function renderFilter(){filter.innerHTML=hargaList.map(h=>`<button class="${h===hargaAktif?'aktif':''}" onclick="pilihHarga(${h})">${h===0?'Semua':(h/1000)+'K'}</button>`).join("");}
 function pilihHarga(h){hargaAktif=h;renderFilter();render();}
 function render(){
-  const q=cari.value;
-  list.innerHTML=produk.filter(p=>(hargaAktif===0||p.harga===hargaAktif)&&p.uid.includes(q)).map(p=>`
-    <div class="produk"><span class="tag">INDO</span><div class="uid">${p.uid}</div>
-    <div class="harga">Rp ${p.harga.toLocaleString("id-ID")}</div>
-    <a class="btn" target="_blank" href="https://wa.me/${WA}?text=${encodeURIComponent('Bang, mau beli UID '+p.uid+' harga Rp'+p.harga)}">Beli via WA</a></div>
-  `).join("")||"<p>UID tidak ditemukan</p>";
+  list.innerHTML=produk.filter(p=>(hargaAktif===0||p.harga===hargaAktif)&&p.uid.includes(cari.value)).map(p=>`
+  <div class="produk"><span class="tag">INDO</span><div class="uid">${p.uid}</div>
+  <div class="harga">Rp ${p.harga.toLocaleString("id-ID")}</div>
+  <a class="btn" target="_blank" href="https://wa.me/${WA}?text=${encodeURIComponent('Bang, mau beli UID '+p.uid+' harga Rp'+p.harga)}">Beli via WA</a></div>`).join("")||"<p>UID tidak ditemukan</p>";
 }
-cari.oninput=render;
-renderFilter();render();
+cari.oninput=render;renderFilter();render();
+</script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOpyjVjrytQ",
+  authDomain:"allstore-9ebd9.firebaseapp.com",
+  projectId:"allstore-9ebd9",
+  storageBucket:"allstore-9ebd9.firebasestorage.app",
+  messagingSenderId:"450642306066",
+  appId:"1:450642306066:web:d90494793a04907a0024cb"
+};
+const auth=getAuth(initializeApp(firebaseConfig));
+btnLogin.onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert(e.message));
+btnLogout.onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{
+  if(user){
+    nama.textContent=user.displayName;
+    email.textContent=user.email;
+    foto.src=user.photoURL;foto.style.display="block";
+    btnLogin.style.display="none";btnLogout.style.display="block";
+  }else{
+    nama.textContent="Belum Login";
+    email.textContent="Login pake Google biar nama lu muncul di sini";
+    foto.style.display="none";
+    btnLogin.style.display="block";btnLogout.style.display="none";
+  }
+});
 </script>
 </body>
 </html>
