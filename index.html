@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALLSTORE - UID Cantik Free Fire</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#fff1f1;color:#1a1a1a;padding-bottom:90px}
+header{background:#d90000;color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:32px;letter-spacing:2px}
+header p{margin:5px 0 0}
+.wrap{max-width:700px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 5px 20px #0001;text-align:center}
+.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;border:0;padding:15px;border-radius:15px;font-weight:bold;text-decoration:none;width:100%;cursor:pointer;text-align:center}
+.filter{display:flex;gap:8px;overflow:auto;padding:14px 0}
+.filter button{border:0;padding:10px 18px;border-radius:30px;background:#fff;font-weight:bold;white-space:nowrap}
+.filter button.aktif{background:#d90000;color:#fff}
+input{width:100%;padding:14px;border:1px solid #ddd;border-radius:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.produk{background:#fff;border-radius:18px;padding:14px;box-shadow:0 3px 12px #0001}
+.tag{font-size:11px;color:#d90000;background:#ffe5e5;padding:4px 8px;border-radius:20px;font-weight:bold}
+.uid{font-weight:bold;margin:12px 0;font-size:15px}
+.harga{color:#d90000;font-weight:bold;margin-bottom:10px}
+nav{position:fixed;bottom:12px;left:12px;right:12px;background:#fff;border-radius:30px;display:flex;justify-content:space-around;padding:13px;box-shadow:0 5px 25px #0002;font-size:13px;text-align:center}
+nav b{color:#d90000}
+</style>
+</head>
+<body>
+<header><h1>ALLSTORE</h1><p>UID Cantik Free Fire</p></header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>Sedang Cari UID Cantik <span style="color:#d90000">Free Fire?</span></h2>
+    <p>Pilih UID favoritmu, proses cepat via WhatsApp.</p>
+    <a class="btn" href="#produk">Lihat Produk →</a>
+  </div>
+
+  <h2 id="produk">UID Server Indonesia</h2>
+  <div class="filter" id="filter"></div>
+  <input id="cari" placeholder="Cari nomor UID, mis. 8888...">
+  <div class="grid" id="list"></div>
+</div>
+
+<nav><span>🏠<br>Home</span><span>🎮<br>Akun</span><b>✨<br>UID</b><span>🎁<br>Misi</span><span>👤<br>Profil</span></nav>
+
+<script>
+const WA = "6285119043318";
+
+const produk = [
+  {uid:"18881888899", harga:8000},
+  {uid:"16922777797", harga:3000},
+];
+
+let hargaAktif = 0;
+const hargaList = [0,...new Set(produk.map(p=>p.harga))];
+
+function renderFilter(){
+  document.getElementById("filter").innerHTML = hargaList.map(h=>
+    `<button class="${h===hargaAktif?'aktif':''}" onclick="pilihHarga(${h})">${h===0?'Semua':(h/1000)+'K'}</button>`
+  ).join("");
+}
+function pilihHarga(h){hargaAktif=h;renderFilter();render();}
+function render(){
+  const q = document.getElementById("cari").value;
+  const hasil = produk.filter(p =>
+    (hargaAktif===0 || p.harga===hargaAktif) && p.uid.includes(q)
+  );
+  document.getElementById("list").innerHTML = hasil.map(p=>`
+    <div class="produk">
+      <span class="tag">INDO</span>
+      <div class="uid">${p.uid}</div>
+      <div class="harga">Rp ${p.harga.toLocaleString("id-ID")}</div>
+      <a class="btn" target="_blank" href="https://wa.me/${WA}?text=${encodeURIComponent('Bang, mau beli UID '+p.uid+' harga Rp'+p.harga)}">Beli via WA</a>
+    </div>`).join("") || "<p>UID tidak ditemukan</p>";
+}
+document.getElementById("cari").oninput = render;
+renderFilter(); render();
+</script>
+</body>
+</html>
