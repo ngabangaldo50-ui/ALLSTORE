@@ -73,7 +73,7 @@ cari.oninput=render;renderFilter();render();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOpyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
+const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const auth=getAuth(initializeApp(firebaseConfig));
 btnDaftar.onclick=async()=>{try{const r=await createUserWithEmailAndPassword(auth,inEmail.value,inPass.value);await updateProfile(r.user,{displayName:inNama.value||"User ALLSTORE"});alert("Daftar berhasil!")}catch(e){alert("Error: "+e.message)}};
 btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
