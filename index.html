@@ -12,12 +12,12 @@ header h1{margin:0;font-size:32px;letter-spacing:2px}
 .wrap{max-width:700px;margin:auto;padding:16px}
 .page{display:none}.page.aktif{display:block}
 .card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 5px 20px #0001;text-align:center;margin-bottom:14px}
-.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:15px;border-radius:15px;font-weight:bold;text-decoration:none;text-align:center;border:0;width:100%;cursor:pointer}
+.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:15px;border-radius:15px;font-weight:bold;text-decoration:none;text-align:center;border:0;width:100%;cursor:pointer;margin-top:10px}
 .btn-putih{background:#fff;color:#222;border:1px solid #ddd}
 .filter{display:flex;gap:8px;overflow:auto;padding:14px 0}
 .filter button{border:0;padding:10px 18px;border-radius:30px;background:#fff;font-weight:bold}
 .filter button.aktif{background:#d90000;color:#fff}
-input{width:100%;padding:14px;border:1px solid #ddd;border-radius:15px}
+input{width:100%;padding:14px;border:1px solid #ddd;border-radius:15px;margin-top:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .produk{background:#fff;border-radius:18px;padding:14px;box-shadow:0 3px 12px #0001}
 .tag{font-size:11px;color:#d90000;background:#ffe5e5;padding:4px 8px;border-radius:20px;font-weight:bold}
@@ -26,7 +26,6 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:15px}
 nav{position:fixed;bottom:12px;left:12px;right:12px;background:#fff;border-radius:30px;display:flex;justify-content:space-around;padding:10px;box-shadow:0 5px 25px #0002;text-align:center}
 nav button{background:none;border:0;font-size:13px;cursor:pointer}
 nav button.aktif{color:#d90000;font-weight:bold}
-#foto{width:80px;height:80px;border-radius:50%;display:none;margin:auto}
 </style>
 </head>
 <body>
@@ -40,9 +39,17 @@ nav button.aktif{color:#d90000;font-weight:bold}
 <section id="uid" class="page"><h2>UID Server Indonesia</h2><div class="filter" id="filter"></div><input id="cari" placeholder="Cari nomor UID, mis. 8888..."><div class="grid" id="list"></div></section>
 <section id="misi" class="page"><h2>Misi</h2><div class="card"><h3>🎁 Misi Harian</h3><p>Share ALLSTORE ke 5 teman, screenshot, kirim ke admin.</p><a class="btn" href="https://wa.me/6285119043318" target="_blank">Klaim Misi</a></div></section>
 <section id="profil" class="page"><h2>Profil</h2>
-<div class="card"><img id="foto"><h3 id="nama">Belum Login</h3><p id="email">Login pake Google biar nama lu muncul di sini</p>
-<button class="btn btn-putih" id="btnLogin">🔵 Login dengan Google</button>
-<button class="btn" id="btnLogout" style="display:none;margin-top:10px">Logout</button></div>
+<div class="card">
+<h3 id="nama">Belum Login</h3><p id="email">Daftar / login pake email lu</p>
+<div id="formLogin">
+<input id="inNama" placeholder="Nama lu (buat daftar)">
+<input id="inEmail" type="email" placeholder="Email">
+<input id="inPass" type="password" placeholder="Password minimal 6 huruf">
+<button class="btn" id="btnLogin">Login</button>
+<button class="btn btn-putih" id="btnDaftar">Daftar Akun Baru</button>
+</div>
+<button class="btn" id="btnLogout" style="display:none">Logout</button>
+</div>
 <div class="card"><h3>ALLSTORE</h3><p>Admin: 085119043318</p><a class="btn" href="https://wa.me/6285119043318" target="_blank">Hubungi Admin</a></div>
 </section>
 </div>
@@ -65,14 +72,15 @@ cari.oninput=render;renderFilter();render();
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOpyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const auth=getAuth(initializeApp(firebaseConfig));
-btnLogin.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){alert("Error: "+e.code+" "+e.message)}};
+btnDaftar.onclick=async()=>{try{const r=await createUserWithEmailAndPassword(auth,inEmail.value,inPass.value);await updateProfile(r.user,{displayName:inNama.value||"User ALLSTORE"});alert("Daftar berhasil!")}catch(e){alert("Error: "+e.message)}};
+btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
 btnLogout.onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
-if(user){nama.textContent=user.displayName;email.textContent=user.email;foto.src=user.photoURL;foto.style.display="block";btnLogin.style.display="none";btnLogout.style.display="block"}
-else{nama.textContent="Belum Login";email.textContent="Login pake Google biar nama lu muncul di sini";foto.style.display="none";btnLogin.style.display="block";btnLogout.style.display="none"}
+if(user){nama.textContent=user.displayName||"User ALLSTORE";email.textContent=user.email;formLogin.style.display="none";btnLogout.style.display="block"}
+else{nama.textContent="Belum Login";email.textContent="Daftar / login pake email lu";formLogin.style.display="block";btnLogout.style.display="none"}
 });
 </script>
 </body>
