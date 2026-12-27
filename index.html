@@ -6,21 +6,39 @@
 <title>ALLSTORE</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#fff1f1;padding:16px}
-.wrap{max-width:700px;margin:auto}
-h1{text-align:center;color:#d90000;margin:10px 0}
-.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 5px 20px #0001;margin-bottom:12px}
-.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:14px;border-radius:14px;font-weight:bold;border:0;width:100%;cursor:pointer;margin-top:10px}
+body{margin:0;background:#fff1f1;padding-bottom:110px}
+.header{background:#d90000;color:#fff;text-align:center;padding:28px 16px}
+.header h1{margin:0;font-size:38px;letter-spacing:2px}
+.header p{margin:10px 0 0}
+.wrap{max-width:760px;margin:auto;padding:22px 16px}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 5px 20px #0001;margin-bottom:12px}
+.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:14px;border-radius:16px;font-weight:bold;border:0;width:100%;cursor:pointer;margin-top:10px;text-align:center;text-decoration:none}
 .btn-putih{background:#fff;color:#222;border:1px solid #ddd}
-input{width:100%;padding:14px;border:1px solid #ddd;border-radius:14px;margin-top:10px}
-.harga{color:#d90000;font-weight:bold;font-size:22px}
-.saldo{color:#d90000;font-weight:bold;font-size:26px}
+.btn:disabled{opacity:.5}
+input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-top:10px;background:#fff}
+.harga{color:#d90000;font-weight:bold;font-size:21px;margin:8px 0}
+.saldo{color:#d90000;font-weight:bold;font-size:28px}
 .kecil{color:#777;font-size:13px}
+.filter{display:flex;gap:10px;margin:18px 0 4px}
+.filter button{border:0;background:#fff;padding:12px 26px;border-radius:999px;font-weight:bold;cursor:pointer}
+.filter button.aktif{background:#d90000;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.produk{background:#fff;border-radius:22px;padding:18px;box-shadow:0 5px 20px #0001}
+.badge{display:inline-block;background:#ffe1e1;color:#d90000;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:999px;margin-bottom:12px}
+.uid{font-weight:bold;font-size:19px;word-break:break-all}
+.menuBawah{position:fixed;left:14px;right:14px;bottom:14px;background:#fff;display:flex;border-radius:999px;box-shadow:0 5px 25px #0003;z-index:99;padding:8px}
+.menuBawah button{flex:1;background:none;border:0;padding:6px 2px;font-size:14px;cursor:pointer}
+.menuBawah button.aktif{color:#d90000;font-weight:bold}
+.halaman{display:none}
+.halaman.aktif{display:block}
 </style>
 </head>
 <body>
+<div class="header">
+<h1>ALLSTORE</h1>
+<p>UID Cantik Free Fire</p>
+</div>
 <div class="wrap">
-<h1>🔥 ALLSTORE 🔥</h1>
 
 <div class="card" id="boxAuth">
 <h3>Login / Daftar</h3>
@@ -32,44 +50,119 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:14px;margin-to
 </div>
 
 <div id="boxToko" style="display:none">
+
+<div class="halaman aktif" id="halHome">
 <div class="card">
 <div class="kecil" id="txtUser"></div>
 <div>Saldo kamu</div>
-<div class="saldo" id="txtSaldo">Rp0</div>
+<div class="saldo txtSaldo">Rp0</div>
 <div class="kecil">Top up saldo chat admin ya bree</div>
+<button class="btn" onclick="pindah('halUid',document.getElementById('menuUid'))">Lihat Stok UID</button>
+</div>
+</div>
+
+<div class="halaman" id="halAkun">
+<h2>🎮 Akun / Riwayat Beliku</h2>
+<div id="listRiwayat"></div>
+</div>
+
+<div class="halaman" id="halUid">
+<h2 style="font-size:30px;margin:6px 0">UID Server Indonesia</h2>
+<div class="filter">
+<button class="aktif" onclick="setFilter(0,this)">Semua</button>
+<button onclick="setFilter(8000,this)">8K</button>
+<button onclick="setFilter(3000,this)">3K</button>
+</div>
+<input id="inCari" placeholder="Cari nomor UID, mis. 8888...">
+<div class="grid" id="listProduk"></div>
+</div>
+
+<div class="halaman" id="halMisi">
+<h2>🎁 Misi</h2>
+<div class="card">
+<b>Belanja minimal 5x</b>
+<div class="harga">+Rp5.000</div>
+<div class="kecil" id="txtMisiProgress">Progress: 0/5 belanja</div>
+<button class="btn" id="btnMisi">Klaim Misi</button>
+</div>
+</div>
+
+<div class="halaman" id="halProfil">
+<h2>👤 Profil</h2>
+<div class="card">
+<div class="kecil" id="txtUser2"></div>
+<div>Saldo kamu</div>
+<div class="saldo txtSaldo">Rp0</div>
 <button class="btn btn-putih" id="btnLogout">Logout</button>
 </div>
-<h2>📦 Stok Tersedia (<span id="jmlStok">0</span>)</h2>
-<div id="listProduk"></div>
 </div>
+
+</div>
+</div>
+
+<div class="menuBawah" id="menuBawah" style="display:none">
+<button class="aktif" onclick="pindah('halHome',this)">🏠<br>Home</button>
+<button onclick="pindah('halAkun',this)">🎮<br>Akun</button>
+<button id="menuUid" onclick="pindah('halUid',this)">✨<br>UID</button>
+<button onclick="pindah('halMisi',this)">🎁<br>Misi</button>
+<button onclick="pindah('halProfil',this)">👤<br>Profil</button>
 </div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const WA_ADMIN="6281234567890";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-let userSekarang=null;
-let saldoSekarang=0;
-let semuaStok=[];
-let daftarTerjual=new Set();
+let userSekarang=null,saldoSekarang=0,misiBelanjaClaimed=false,semuaStok=[],semuaTerjual=[],filterHarga=0;
 
-function renderProduk(){
-const tersedia=semuaStok.filter(s=>!daftarTerjual.has(s.id));
-jmlStok.textContent=tersedia.length;
+window.pindah=(id,tombol)=>{
+document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("aktif"));
+document.getElementById(id).classList.add("aktif");
+document.querySelectorAll(".menuBawah button").forEach(b=>b.classList.remove("aktif"));
+if(tombol)tombol.classList.add("aktif");
+window.scrollTo(0,0);
+};
+window.setFilter=(harga,tombol)=>{
+filterHarga=harga;
+document.querySelectorAll(".filter button").forEach(b=>b.classList.remove("aktif"));
+tombol.classList.add("aktif");
+renderSemua();
+};
+inCari.oninput=()=>renderSemua();
+
+function renderSemua(){
+const terjualSet=new Set(semuaTerjual.map(t=>t.id));
+const q=inCari.value.trim();
+const tersedia=semuaStok.filter(s=>!terjualSet.has(s.id))
+.filter(s=>!filterHarga||s.harga===filterHarga)
+.filter(s=>!q||s.id.includes(q));
 listProduk.innerHTML=tersedia.length?tersedia.map(s=>`
-<div class="card">
-<b>UID ${s.id}</b>
-<div class="harga">Rp${(s.harga||0).toLocaleString("id-ID")}</div>
-<button class="btn" onclick="beli('${s.id}',${s.harga||0})">Beli Sekarang</button>
+<div class="produk">
+<span class="badge">INDO</span>
+<div class="uid">${s.id}</div>
+<div class="harga">Rp ${(s.harga||0).toLocaleString("id-ID")}</div>
+<button class="btn" onclick="beli('${s.id}',${s.harga||0})">Beli Pake Saldo</button>
+<a class="btn btn-putih" target="_blank" href="https://wa.me/${WA_ADMIN}?text=${encodeURIComponent("Bang mau beli UID "+s.id+" harga Rp"+(s.harga||0).toLocaleString("id-ID"))}">Beli via WA</a>
 </div>`).join(""):"<div class='card'>Stok habis bree 😭</div>";
+
+const punyaku=semuaTerjual.filter(t=>userSekarang&&t.uidUser===userSekarang.uid)
+.sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
+listRiwayat.innerHTML=punyaku.length?punyaku.map(t=>`
+<div class="card"><b>UID ${t.id}</b>
+<div class="harga">Rp ${(t.harga||0).toLocaleString("id-ID")}</div>
+<div class="kecil">${t.waktu?t.waktu.toDate().toLocaleString("id-ID"):""}</div></div>`).join("")
+:"<div class='card'>Belum pernah beli bree</div>";
+
+txtMisiProgress.textContent="Progress: "+Math.min(punyaku.length,5)+"/5 belanja";
+btnMisi.disabled=misiBelanjaClaimed||punyaku.length<5;
+btnMisi.textContent=misiBelanjaClaimed?"✅ Udah Diklaim":(punyaku.length<5?"Belanja "+(5-punyaku.length)+"x Lagi Bree":"Klaim Rp5.000");
 }
 
 window.beli=async(uid,harga)=>{
-if(!userSekarang){alert("Login dulu bree");return}
 if(saldoSekarang<harga){alert("Saldo kurang bree, top up dulu");return}
 if(!confirm("Beli UID "+uid+" seharga Rp"+harga.toLocaleString("id-ID")+"?"))return;
 try{
@@ -80,7 +173,12 @@ await setDoc(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser
 alert("Berhasil beli UID "+uid+" 🔥");
 }catch(e){alert("Error: "+e.message)}
 };
-
+btnMisi.onclick=async()=>{
+try{
+await updateDoc(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang+5000,misiBelanjaClaimed:true});
+alert("Misi beres, saldo +Rp5.000 🔥");
+}catch(e){alert("Error: "+e.message)}
+};
 btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
 btnDaftar.onclick=async()=>{
 try{
@@ -90,32 +188,23 @@ alert("Akun jadi bree, saldo Rp0");
 }catch(e){alert("Error: "+e.message)}
 };
 btnLogout.onclick=()=>signOut(auth);
-
-onSnapshot(collection(db,"stok"),snap=>{
-semuaStok=snap.docs.map(d=>({id:d.id,...d.data()}));
-renderProduk();
-});
-onSnapshot(collection(db,"terjual"),snap=>{
-daftarTerjual=new Set(snap.docs.map(d=>d.id));
-renderProduk();
-});
-
+onSnapshot(collection(db,"stok"),snap=>{semuaStok=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua()});
+onSnapshot(collection(db,"terjual"),snap=>{semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua()});
 onAuthStateChanged(auth,async user=>{
 userSekarang=user;
 if(user){
-boxAuth.style.display="none";
-boxToko.style.display="block";
-txtUser.textContent=user.email;
+boxAuth.style.display="none";boxToko.style.display="block";menuBawah.style.display="flex";
+txtUser.textContent=user.email;txtUser2.textContent=user.email;
 const ref=doc(db,"users",user.uid);
-const cek=await getDoc(ref);
-if(!cek.exists())await setDoc(ref,{nama:"User",email:user.email,saldo:0});
+if(!(await getDoc(ref)).exists())await setDoc(ref,{nama:"User",email:user.email,saldo:0});
 onSnapshot(ref,snap=>{
 saldoSekarang=snap.data()?.saldo||0;
-txtSaldo.textContent="Rp"+saldoSekarang.toLocaleString("id-ID");
+misiBelanjaClaimed=snap.data()?.misiBelanjaClaimed||false;
+document.querySelectorAll(".txtSaldo").forEach(el=>el.textContent="Rp"+saldoSekarang.toLocaleString("id-ID"));
+renderSemua();
 });
 }else{
-boxAuth.style.display="block";
-boxToko.style.display="none";
+boxAuth.style.display="block";boxToko.style.display="none";menuBawah.style.display="none";
 }
 });
 </script>
