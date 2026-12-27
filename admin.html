@@ -28,6 +28,14 @@ h2{margin:22px 0 10px}
 <button class="btn" id="btnLogin">Login</button>
 </div>
 <div id="boxAdmin" style="display:none">
+<h2>➕ Tambah Stok UID</h2>
+<div class="card">
+<input id="inUid" placeholder="UID contoh: 7777" style="margin-top:0">
+<input id="inHarga" type="number" value="10000" placeholder="Harga">
+<button class="btn" id="btnTambah">Tambah ke Toko</button>
+</div>
+<h2>📦 Stok di Toko</h2>
+<div id="stokList"></div>
 <h2>🧾 Riwayat Pembelian</h2>
 <div id="riwayat"></div>
 <h2>👥 User & Saldo</h2>
@@ -39,7 +47,7 @@ h2{margin:22px 0 10px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,updateDoc,deleteDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -67,12 +75,37 @@ if(!confirm("Balikin stok UID "+uidProduk+"? Riwayatnya ikut kehapus"))return;
 try{await deleteDoc(doc(db,"terjual",uidProduk));alert("Stok balik bree")}
 catch(e){alert("Error: "+e.message)}
 };
+window.hapusStok=async(uid)=>{
+if(!confirm("Hapus UID "+uid+" dari toko?"))return;
+try{await deleteDoc(doc(db,"stok",uid));alert("Kehapus bree")}
+catch(e){alert("Error: "+e.message)}
+};
+btnTambah.onclick=async()=>{
+const uid=inUid.value.trim();
+const harga=parseInt(inHarga.value);
+if(!uid||isNaN(harga)||harga<=0){alert("UID sama harga isi dulu bree");return}
+try{
+await setDoc(doc(db,"stok",uid),{harga:harga,waktu:serverTimestamp()});
+await deleteDoc(doc(db,"terjual",uid)).catch(()=>{});
+inUid.value="";
+alert("UID "+uid+" masuk toko bree 🔥");
+}catch(e){alert("Error: "+e.message)}
+};
 cari.oninput=render;
 btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
 btnLogout.onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
 if(user&&user.email==="ngabangaldo50@gmail.com"){
 boxLogin.style.display="none";boxAdmin.style.display="block";
+onSnapshot(collection(db,"stok"),snap=>{
+const data=snap.docs.map(d=>({id:d.id,...d.data()}));
+stokList.innerHTML=data.length?data.map(s=>`
+<div class="card">
+<b>UID ${s.id}</b>
+<div class="saldo">Rp${(s.harga||0).toLocaleString("id-ID")}</div>
+<button class="btn btn-putih" onclick="hapusStok('${s.id}')">🗑️ Hapus Stok</button>
+</div>`).join(""):"<div class='card'>Stok kosong, tambah di atas bree</div>";
+},e=>alert("Error stok: "+e.message));
 onSnapshot(collection(db,"users"),snap=>{
 semuaUser=snap.docs.map(d=>({id:d.id,...d.data()}));
 render();
