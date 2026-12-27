@@ -36,9 +36,9 @@ nav button.aktif{color:#d90000;font-weight:bold}
 <div class="card"><h2>Sedang Cari UID Cantik <span style="color:#d90000">Free Fire?</span></h2><p>Pilih UID favoritmu, proses cepat via WhatsApp.</p><button class="btn" onclick="buka('uid')">Lihat Produk →</button></div>
 <div class="card"><h3>🔥 Stok Terbaru</h3><p>18881888899 - Rp8.000</p><p>16922777797 - Rp3.000</p></div>
 </section>
-<section id="akun" class="page"><h2>Akun Free Fire</h2><div class="card"><p>Belum ada stok akun.</p><a class="btn" href="https://wa.me/6285119043318?text=Bang,%20ada%20stok%20akun%20FF%20nggak?" target="_blank">Chat Admin</a></div></section>
+<section id="akun" class="page"><h2>Akun Free Fire</h2><div class="card"><p>Belum ada stok akun.</p><a class="btn" href="https://wa.me/6285119043318" target="_blank">Chat Admin</a></div></section>
 <section id="uid" class="page"><h2>UID Server Indonesia</h2><div class="filter" id="filter"></div><input id="cari" placeholder="Cari nomor UID, mis. 8888..."><div class="grid" id="list"></div></section>
-<section id="misi" class="page"><h2>Misi</h2><div class="card"><h3>🎁 Misi Harian</h3><p>Share ALLSTORE ke 5 teman, screenshot, kirim ke admin.</p><a class="btn" href="https://wa.me/6285119043318?text=Bang,%20gua%20udah%20selesai%20misi%20share" target="_blank">Klaim Misi</a></div></section>
+<section id="misi" class="page"><h2>Misi</h2><div class="card"><h3>🎁 Misi Harian</h3><p>Share ALLSTORE ke 5 teman, screenshot, kirim ke admin.</p><a class="btn" href="https://wa.me/6285119043318" target="_blank">Klaim Misi</a></div></section>
 <section id="profil" class="page"><h2>Profil</h2>
 <div class="card"><img id="foto"><h3 id="nama">Belum Login</h3><p id="email">Login pake Google biar nama lu muncul di sini</p>
 <button class="btn btn-putih" id="btnLogin">🔵 Login dengan Google</button>
@@ -60,16 +60,15 @@ function buka(id){document.querySelectorAll(".page").forEach(p=>p.classList.remo
 let hargaAktif=0;const hargaList=[0,...new Set(produk.map(p=>p.harga))];
 function renderFilter(){filter.innerHTML=hargaList.map(h=>`<button class="${h===hargaAktif?'aktif':''}" onclick="pilihHarga(${h})">${h===0?'Semua':(h/1000)+'K'}</button>`).join("")}
 function pilihHarga(h){hargaAktif=h;renderFilter();render()}
-function render(){list.innerHTML=produk.filter(p=>(hargaAktif===0||p.harga===hargaAktif)&&p.uid.includes(cari.value)).map(p=>`<div class="produk"><span class="tag">INDO</span><div class="uid">${p.uid}</div><div class="harga">Rp ${p.harga.toLocaleString("id-ID")}</div><a class="btn" target="_blank" href="https://wa.me/${WA}?text=${encodeURIComponent('Bang, mau beli UID '+p.uid+' harga Rp'+p.harga)}">Beli via WA</a></div>`).join("")||"<p>UID tidak ditemukan</p>"}
+function render(){list.innerHTML=produk.filter(p=>(hargaAktif===0||p.harga===hargaAktif)&&p.uid.includes(cari.value)).map(p=>`<div class="produk"><span class="tag">INDO</span><div class="uid">${p.uid}</div><div class="harga">Rp ${p.harga.toLocaleString("id-ID")}</div><a class="btn" target="_blank" href="https://wa.me/${WA}?text=${encodeURIComponent('Bang, mau beli UID '+p.uid)}">Beli via WA</a></div>`).join("")}
 cari.oninput=render;renderFilter();render();
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOpyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const auth=getAuth(initializeApp(firebaseConfig));
-getRedirectResult(auth).catch(e=>alert(e.message));
-btnLogin.onclick=()=>signInWithRedirect(auth,new GoogleAuthProvider());
+btnLogin.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){alert("Error: "+e.code+" "+e.message)}};
 btnLogout.onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
 if(user){nama.textContent=user.displayName;email.textContent=user.email;foto.src=user.photoURL;foto.style.display="block";btnLogin.style.display="none";btnLogout.style.display="block"}
