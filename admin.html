@@ -16,6 +16,8 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:14px;margin-to
 h1{text-align:center;color:#d90000}
 h2{margin:22px 0 10px}
 .kecil{color:#777;font-size:13px}
+.badge{display:inline-block;background:#e6ffe6;color:#008a00;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:999px;margin-top:8px}
+.badge.belum{background:#ffe1e1;color:#d90000}
 </style>
 </head>
 <body>
@@ -31,14 +33,14 @@ h2{margin:22px 0 10px}
 <h2>➕ Tambah Stok UID</h2>
 <div class="card">
 <input id="inUid" placeholder="UID contoh: 7777" style="margin-top:0">
-<input id="inHarga" type="number" value="10000" placeholder="Harga">
+<input id="inHarga" type="number" value="8000" placeholder="Harga">
 <button class="btn" id="btnTambah">Tambah ke Toko</button>
 </div>
 <h2>📦 Stok di Toko</h2>
 <div id="stokList"></div>
-<h2>🧾 Riwayat Pembelian</h2>
+<h2>🧾 Riwayat Pembelian Berhasil</h2>
 <div id="riwayat"></div>
-<h2>👥 User & Saldo</h2>
+<h2>👥 User, Saldo & Belanja</h2>
 <input id="cari" placeholder="Cari email / nama user...">
 <div id="list" style="margin-top:12px"></div>
 <button class="btn btn-putih" id="btnLogout">Logout</button>
@@ -52,15 +54,27 @@ const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomai
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-let semuaUser=[];
+let semuaUser=[],semuaTerjual=[];
+
+function belanjaUser(u){
+return semuaTerjual.filter(t=>t.uidUser===u.id||t.email===u.email);
+}
 function render(){
 const q=cari.value.toLowerCase();
-list.innerHTML=semuaUser.filter(u=>(u.email||"").toLowerCase().includes(q)||(u.nama||"").toLowerCase().includes(q)).map(u=>`
+list.innerHTML=semuaUser.filter(u=>(u.email||"").toLowerCase().includes(q)||(u.nama||"").toLowerCase().includes(q)).map(u=>{
+const b=belanjaUser(u);
+const total=b.reduce((a,t)=>a+(t.harga||0),0);
+return `
 <div class="card">
 <b>${u.nama||"User"}</b><br>${u.email||""}
 <div class="saldo">Rp${(u.saldo||0).toLocaleString("id-ID")}</div>
+<div>🛒 Belanja berhasil: <b>${b.length}x</b></div>
+<div>💸 Total belanja: <b>Rp${total.toLocaleString("id-ID")}</b></div>
+<div>🎁 Misi belanja 5x: <b>${Math.min(b.length,5)}/5</b> ${u.misiBelanjaClaimed?"(udah klaim Rp5.000)":"(belum klaim)"}</div>
+<span class="badge ${b.length?"":"belum"}">${b.length?"✅ Beneran udah belanja":"❌ Belum pernah belanja"}</span>
+${b.length?`<div class="kecil" style="margin-top:8px">UID dibeli: ${b.map(t=>t.id).join(", ")}</div>`:""}
 <button class="btn" onclick="topup('${u.id}',${u.saldo||0})">+ Top Up Saldo</button>
-</div>`).join("")||"<div class='card'>Belum ada user</div>";
+</div>`}).join("")||"<div class='card'>Belum ada user</div>";
 }
 window.topup=async(id,saldoLama)=>{
 const nominal=prompt("Top up berapa? Contoh: 10000");
@@ -71,7 +85,7 @@ try{await updateDoc(doc(db,"users",id),{saldo:saldoLama+n});alert("Berhasil! Sal
 catch(e){alert("Error: "+e.message)}
 };
 window.balikin=async(uidProduk)=>{
-if(!confirm("Balikin stok UID "+uidProduk+"? Riwayatnya ikut kehapus"))return;
+if(!confirm("Balikin stok UID "+uidProduk+"? Riwayatnya ikut kehapus, hitungan belanja user ikut kurang"))return;
 try{await deleteDoc(doc(db,"terjual",uidProduk));alert("Stok balik bree")}
 catch(e){alert("Error: "+e.message)}
 };
@@ -111,16 +125,17 @@ semuaUser=snap.docs.map(d=>({id:d.id,...d.data()}));
 render();
 },e=>alert("Error: "+e.message));
 onSnapshot(collection(db,"terjual"),snap=>{
-const data=snap.docs.map(d=>({id:d.id,...d.data()}))
+semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}))
 .sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
-riwayat.innerHTML=data.length?data.map(t=>`
+riwayat.innerHTML=semuaTerjual.length?semuaTerjual.map(t=>`
 <div class="card">
-<b>UID ${t.id}</b>
+<b>UID ${t.id}</b> <span class="badge">✅ Berhasil</span>
 <div class="saldo">Rp${(t.harga||0).toLocaleString("id-ID")}</div>
 <div>${t.email||""}</div>
 <div class="kecil">${t.waktu?t.waktu.toDate().toLocaleString("id-ID"):""}</div>
 <button class="btn btn-putih" onclick="balikin('${t.id}')">↩️ Balikin Stok</button>
 </div>`).join(""):"<div class='card'>Belum ada yang beli bree</div>";
+render();
 },e=>alert("Error: "+e.message));
 }else if(user){
 alert("Lu bukan admin bree");signOut(auth);
