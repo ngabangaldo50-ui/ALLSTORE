@@ -149,7 +149,7 @@ try{
 const cek=await getDoc(doc(db,"terjual",uid));
 if(cek.exists()){alert("Yah keduluan orang bree");return}
 const batch=writeBatch(db);
-batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1});
+batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1,terakhirBeli:uid});
 batch.set(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser:userSekarang.uid,waktu:serverTimestamp()});
 await batch.commit();
 alert("Berhasil beli UID "+uid+" 🔥");
