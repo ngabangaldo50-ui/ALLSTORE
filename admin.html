@@ -14,6 +14,8 @@ body{margin:0;background:#fff1f1;padding:16px}
 input{width:100%;padding:14px;border:1px solid #ddd;border-radius:14px;margin-top:10px}
 .saldo{color:#d90000;font-weight:bold;font-size:22px}
 h1{text-align:center;color:#d90000}
+h2{margin:22px 0 10px}
+.kecil{color:#777;font-size:13px}
 </style>
 </head>
 <body>
@@ -26,6 +28,9 @@ h1{text-align:center;color:#d90000}
 <button class="btn" id="btnLogin">Login</button>
 </div>
 <div id="boxAdmin" style="display:none">
+<h2>🧾 Riwayat Pembelian</h2>
+<div id="riwayat"></div>
+<h2>👥 User & Saldo</h2>
 <input id="cari" placeholder="Cari email / nama user...">
 <div id="list" style="margin-top:12px"></div>
 <button class="btn btn-putih" id="btnLogout">Logout</button>
@@ -34,7 +39,7 @@ h1{text-align:center;color:#d90000}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -57,6 +62,11 @@ if(isNaN(n)||n<=0){alert("Nominal nggak bener bree");return}
 try{await updateDoc(doc(db,"users",id),{saldo:saldoLama+n});alert("Berhasil! Saldo nambah Rp"+n.toLocaleString("id-ID"))}
 catch(e){alert("Error: "+e.message)}
 };
+window.balikin=async(uidProduk)=>{
+if(!confirm("Balikin stok UID "+uidProduk+"? Riwayatnya ikut kehapus"))return;
+try{await deleteDoc(doc(db,"terjual",uidProduk));alert("Stok balik bree")}
+catch(e){alert("Error: "+e.message)}
+};
 cari.oninput=render;
 btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
 btnLogout.onclick=()=>signOut(auth);
@@ -66,6 +76,18 @@ boxLogin.style.display="none";boxAdmin.style.display="block";
 onSnapshot(collection(db,"users"),snap=>{
 semuaUser=snap.docs.map(d=>({id:d.id,...d.data()}));
 render();
+},e=>alert("Error: "+e.message));
+onSnapshot(collection(db,"terjual"),snap=>{
+const data=snap.docs.map(d=>({id:d.id,...d.data()}))
+.sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
+riwayat.innerHTML=data.length?data.map(t=>`
+<div class="card">
+<b>UID ${t.id}</b>
+<div class="saldo">Rp${(t.harga||0).toLocaleString("id-ID")}</div>
+<div>${t.email||""}</div>
+<div class="kecil">${t.waktu?t.waktu.toDate().toLocaleString("id-ID"):""}</div>
+<button class="btn btn-putih" onclick="balikin('${t.id}')">↩️ Balikin Stok</button>
+</div>`).join(""):"<div class='card'>Belum ada yang beli bree</div>";
 },e=>alert("Error: "+e.message));
 }else if(user){
 alert("Lu bukan admin bree");signOut(auth);
