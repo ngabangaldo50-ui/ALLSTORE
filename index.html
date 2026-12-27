@@ -23,6 +23,7 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:15px;margin-to
 .tag{font-size:11px;color:#d90000;background:#ffe5e5;padding:4px 8px;border-radius:20px;font-weight:bold}
 .uid{font-weight:bold;margin:12px 0}
 .harga{color:#d90000;font-weight:bold;margin-bottom:10px}
+.saldo{font-size:32px;font-weight:bold;color:#d90000;margin:8px 0}
 nav{position:fixed;bottom:12px;left:12px;right:12px;background:#fff;border-radius:30px;display:flex;justify-content:space-around;padding:10px;box-shadow:0 5px 25px #0002;text-align:center}
 nav button{background:none;border:0;font-size:13px;cursor:pointer}
 nav button.aktif{color:#d90000;font-weight:bold}
@@ -41,6 +42,7 @@ nav button.aktif{color:#d90000;font-weight:bold}
 <section id="profil" class="page"><h2>Profil</h2>
 <div class="card">
 <h3 id="nama">Belum Login</h3><p id="email">Daftar / login pake email lu</p>
+<div id="boxSaldo" style="display:none"><p>Saldo lu</p><div class="saldo" id="saldo">Rp0</div></div>
 <div id="formLogin">
 <input id="inNama" placeholder="Nama lu (buat daftar)">
 <input id="inEmail" type="email" placeholder="Email">
@@ -73,14 +75,27 @@ cari.oninput=render;renderFilter();render();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
-const auth=getAuth(initializeApp(firebaseConfig));
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+let stopSaldo=null;
 btnDaftar.onclick=async()=>{try{const r=await createUserWithEmailAndPassword(auth,inEmail.value,inPass.value);await updateProfile(r.user,{displayName:inNama.value||"User ALLSTORE"});alert("Daftar berhasil!")}catch(e){alert("Error: "+e.message)}};
 btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
 btnLogout.onclick=()=>signOut(auth);
-onAuthStateChanged(auth,user=>{
-if(user){nama.textContent=user.displayName||"User ALLSTORE";email.textContent=user.email;formLogin.style.display="none";btnLogout.style.display="block"}
-else{nama.textContent="Belum Login";email.textContent="Daftar / login pake email lu";formLogin.style.display="block";btnLogout.style.display="none"}
+onAuthStateChanged(auth,async user=>{
+if(stopSaldo){stopSaldo();stopSaldo=null}
+if(user){
+nama.textContent=user.displayName||"User ALLSTORE";email.textContent=user.email;formLogin.style.display="none";btnLogout.style.display="block";boxSaldo.style.display="block";
+const ref=doc(db,"users",user.uid);
+try{
+const snap=await getDoc(ref);
+if(!snap.exists()){await setDoc(ref,{nama:user.displayName||"User ALLSTORE",email:user.email,saldo:0})}
+stopSaldo=onSnapshot(ref,s=>{if(s.exists())saldo.textContent="Rp"+(s.data().saldo||0).toLocaleString("id-ID")});
+}catch(e){saldo.textContent="Error saldo";alert("Error Firestore: "+e.message)}
+}
+else{nama.textContent="Belum Login";email.textContent="Daftar / login pake email lu";formLogin.style.display="block";btnLogout.style.display="none";boxSaldo.style.display="none"}
 });
 </script>
 </body>
