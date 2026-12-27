@@ -34,12 +34,8 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 </style>
 </head>
 <body>
-<div class="header">
-<h1>ALLSTORE</h1>
-<p>UID Cantik Free Fire</p>
-</div>
+<div class="header"><h1>ALLSTORE</h1><p>UID Cantik Free Fire</p></div>
 <div class="wrap">
-
 <div class="card" id="boxAuth">
 <h3>Login / Daftar</h3>
 <input id="inNama" placeholder="Nama (buat daftar)">
@@ -48,9 +44,7 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <button class="btn" id="btnLogin">Login</button>
 <button class="btn btn-putih" id="btnDaftar">Daftar Akun Baru</button>
 </div>
-
 <div id="boxToko" style="display:none">
-
 <div class="halaman aktif" id="halHome">
 <div class="card">
 <div class="kecil" id="txtUser"></div>
@@ -60,12 +54,7 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <button class="btn" onclick="pindah('halUid',document.getElementById('menuUid'))">Lihat Stok UID</button>
 </div>
 </div>
-
-<div class="halaman" id="halAkun">
-<h2>🎮 Akun / Riwayat Beliku</h2>
-<div id="listRiwayat"></div>
-</div>
-
+<div class="halaman" id="halAkun"><h2>🎮 Akun / Riwayat Beliku</h2><div id="listRiwayat"></div></div>
 <div class="halaman" id="halUid">
 <h2 style="font-size:30px;margin:6px 0">UID Server Indonesia</h2>
 <div class="filter">
@@ -76,7 +65,6 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <input id="inCari" placeholder="Cari nomor UID, mis. 8888...">
 <div class="grid" id="listProduk"></div>
 </div>
-
 <div class="halaman" id="halMisi">
 <h2>🎁 Misi</h2>
 <div class="card">
@@ -86,7 +74,6 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <button class="btn" id="btnMisi">Klaim Misi</button>
 </div>
 </div>
-
 <div class="halaman" id="halProfil">
 <h2>👤 Profil</h2>
 <div class="card">
@@ -96,10 +83,8 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <button class="btn btn-putih" id="btnLogout">Logout</button>
 </div>
 </div>
-
 </div>
 </div>
-
 <div class="menuBawah" id="menuBawah" style="display:none">
 <button class="aktif" onclick="pindah('halHome',this)">🏠<br>Home</button>
 <button onclick="pindah('halAkun',this)">🎮<br>Akun</button>
@@ -107,18 +92,16 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <button onclick="pindah('halMisi',this)">🎁<br>Misi</button>
 <button onclick="pindah('halProfil',this)">👤<br>Profil</button>
 </div>
-
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const WA_ADMIN="6281234567890";
+const WA_ADMIN="6285119043318";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 let userSekarang=null,saldoSekarang=0,misiBelanjaClaimed=false,semuaStok=[],semuaTerjual=[],filterHarga=0;
-
 window.pindah=(id,tombol)=>{
 document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("aktif"));
 document.getElementById(id).classList.add("aktif");
@@ -133,7 +116,6 @@ tombol.classList.add("aktif");
 renderSemua();
 };
 inCari.oninput=()=>renderSemua();
-
 function renderSemua(){
 const terjualSet=new Set(semuaTerjual.map(t=>t.id));
 const q=inCari.value.trim();
@@ -148,7 +130,6 @@ listProduk.innerHTML=tersedia.length?tersedia.map(s=>`
 <button class="btn" onclick="beli('${s.id}',${s.harga||0})">Beli Pake Saldo</button>
 <a class="btn btn-putih" target="_blank" href="https://wa.me/${WA_ADMIN}?text=${encodeURIComponent("Bang mau beli UID "+s.id+" harga Rp"+(s.harga||0).toLocaleString("id-ID"))}">Beli via WA</a>
 </div>`).join(""):"<div class='card'>Stok habis bree 😭</div>";
-
 const punyaku=semuaTerjual.filter(t=>userSekarang&&t.uidUser===userSekarang.uid)
 .sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
 listRiwayat.innerHTML=punyaku.length?punyaku.map(t=>`
@@ -156,12 +137,10 @@ listRiwayat.innerHTML=punyaku.length?punyaku.map(t=>`
 <div class="harga">Rp ${(t.harga||0).toLocaleString("id-ID")}</div>
 <div class="kecil">${t.waktu?t.waktu.toDate().toLocaleString("id-ID"):""}</div></div>`).join("")
 :"<div class='card'>Belum pernah beli bree</div>";
-
 txtMisiProgress.textContent="Progress: "+Math.min(punyaku.length,5)+"/5 belanja";
 btnMisi.disabled=misiBelanjaClaimed||punyaku.length<5;
 btnMisi.textContent=misiBelanjaClaimed?"✅ Udah Diklaim":(punyaku.length<5?"Belanja "+(5-punyaku.length)+"x Lagi Bree":"Klaim Rp5.000");
 }
-
 window.beli=async(uid,harga)=>{
 if(saldoSekarang<harga){alert("Saldo kurang bree, top up dulu");return}
 if(!confirm("Beli UID "+uid+" seharga Rp"+harga.toLocaleString("id-ID")+"?"))return;
@@ -171,6 +150,7 @@ if(cek.exists()){alert("Yah keduluan orang bree");return}
 await updateDoc(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga});
 await setDoc(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser:userSekarang.uid,waktu:serverTimestamp()});
 alert("Berhasil beli UID "+uid+" 🔥");
+window.location.href="https://wa.me/"+WA_ADMIN+"?text="+encodeURIComponent("Bang gua udah beli pake saldo\nUID: "+uid+"\nHarga: Rp"+harga.toLocaleString("id-ID")+"\nEmail: "+userSekarang.email);
 }catch(e){alert("Error: "+e.message)}
 };
 btnMisi.onclick=async()=>{
