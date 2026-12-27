@@ -95,13 +95,13 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const WA_ADMIN="6285119043318";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-let userSekarang=null,saldoSekarang=0,misiBelanjaClaimed=false,semuaStok=[],semuaTerjual=[],filterHarga=0;
+let userSekarang=null,saldoSekarang=0,jumlahBelanja=0,misiBelanjaClaimed=false,semuaStok=[],semuaTerjual=[],filterHarga=0;
 window.pindah=(id,tombol)=>{
 document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("aktif"));
 document.getElementById(id).classList.add("aktif");
@@ -137,9 +137,10 @@ listRiwayat.innerHTML=punyaku.length?punyaku.map(t=>`
 <div class="harga">Rp ${(t.harga||0).toLocaleString("id-ID")}</div>
 <div class="kecil">${t.waktu?t.waktu.toDate().toLocaleString("id-ID"):""}</div></div>`).join("")
 :"<div class='card'>Belum pernah beli bree</div>";
-txtMisiProgress.textContent="Progress: "+Math.min(punyaku.length,5)+"/5 belanja";
-btnMisi.disabled=misiBelanjaClaimed||punyaku.length<5;
-btnMisi.textContent=misiBelanjaClaimed?"✅ Udah Diklaim":(punyaku.length<5?"Belanja "+(5-punyaku.length)+"x Lagi Bree":"Klaim Rp5.000");
+const progress=Math.max(punyaku.length,jumlahBelanja);
+txtMisiProgress.textContent="Progress: "+Math.min(progress,5)+"/5 belanja";
+btnMisi.disabled=misiBelanjaClaimed||progress<5;
+btnMisi.textContent=misiBelanjaClaimed?"✅ Udah Diklaim":(progress<5?"Belanja "+(5-progress)+"x Lagi Bree":"Klaim Rp5.000");
 }
 window.beli=async(uid,harga)=>{
 if(saldoSekarang<harga){alert("Saldo kurang bree, top up dulu");return}
@@ -147,8 +148,10 @@ if(!confirm("Beli UID "+uid+" seharga Rp"+harga.toLocaleString("id-ID")+"?"))ret
 try{
 const cek=await getDoc(doc(db,"terjual",uid));
 if(cek.exists()){alert("Yah keduluan orang bree");return}
-await updateDoc(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga});
-await setDoc(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser:userSekarang.uid,waktu:serverTimestamp()});
+const batch=writeBatch(db);
+batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1});
+batch.set(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser:userSekarang.uid,waktu:serverTimestamp()});
+await batch.commit();
 alert("Berhasil beli UID "+uid+" 🔥");
 window.location.href="https://wa.me/"+WA_ADMIN+"?text="+encodeURIComponent("Bang gua udah beli pake saldo\nUID: "+uid+"\nHarga: Rp"+harga.toLocaleString("id-ID")+"\nEmail: "+userSekarang.email);
 }catch(e){alert("Error: "+e.message)}
@@ -163,7 +166,7 @@ btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.val
 btnDaftar.onclick=async()=>{
 try{
 const hasil=await createUserWithEmailAndPassword(auth,inEmail.value,inPass.value);
-await setDoc(doc(db,"users",hasil.user.uid),{nama:inNama.value||"User",email:inEmail.value,saldo:0});
+await setDoc(doc(db,"users",hasil.user.uid),{nama:inNama.value||"User",email:inEmail.value,saldo:0,jumlahBelanja:0});
 alert("Akun jadi bree, saldo Rp0");
 }catch(e){alert("Error: "+e.message)}
 };
@@ -176,9 +179,10 @@ if(user){
 boxAuth.style.display="none";boxToko.style.display="block";menuBawah.style.display="flex";
 txtUser.textContent=user.email;txtUser2.textContent=user.email;
 const ref=doc(db,"users",user.uid);
-if(!(await getDoc(ref)).exists())await setDoc(ref,{nama:"User",email:user.email,saldo:0});
+if(!(await getDoc(ref)).exists())await setDoc(ref,{nama:"User",email:user.email,saldo:0,jumlahBelanja:0});
 onSnapshot(ref,snap=>{
 saldoSekarang=snap.data()?.saldo||0;
+jumlahBelanja=snap.data()?.jumlahBelanja||0;
 misiBelanjaClaimed=snap.data()?.misiBelanjaClaimed||false;
 document.querySelectorAll(".txtSaldo").forEach(el=>el.textContent="Rp"+saldoSekarang.toLocaleString("id-ID"));
 renderSemua();
