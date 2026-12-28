@@ -96,7 +96,7 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,query,where,onSnapshot,doc,setDoc,getDoc,updateDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const WA_ADMIN="6285119043318";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
@@ -123,9 +123,9 @@ const q=inCari.value.trim();
 const tampil=semuaStok
 .filter(s=>!filterHarga||s.harga===filterHarga)
 .filter(s=>!q||s.id.includes(q))
-.sort((a,b)=>terjualSet.has(a.id)-terjualSet.has(b.id));
+.sort((a,b)=>(a.terjual===true)-(b.terjual===true));
 listProduk.innerHTML=tampil.length?tampil.map(s=>{
-const habis=terjualSet.has(s.id);
+const habis=s.terjual===true||terjualSet.has(s.id);
 return `
 <div class="produk ${habis?'habis':''}">
 <span class="badge">${habis?'STOK HABIS':'INDO'}</span>
@@ -135,8 +135,7 @@ ${habis?`<button class="btn" disabled>Stok Habis</button>`
 :`<button class="btn" onclick="beli('${s.id}',${s.harga||0})">Beli Pake Saldo</button>
 <a class="btn btn-putih" target="_blank" href="https://wa.me/${WA_ADMIN}?text=${encodeURIComponent("Bang mau beli UID "+s.id+" harga Rp"+(s.harga||0).toLocaleString("id-ID"))}">Beli via WA</a>`}
 </div>`}).join(""):"<div class='card'>Stok kosong bree 😭</div>";
-const punyaku=semuaTerjual.filter(t=>userSekarang&&t.uidUser===userSekarang.uid)
-.sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
+const punyaku=[...semuaTerjual].sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
 listRiwayat.innerHTML=punyaku.length?punyaku.map(t=>`
 <div class="card"><b>UID ${t.id}</b>
 <div class="harga">Rp ${(t.harga||0).toLocaleString("id-ID")}</div>
@@ -151,10 +150,9 @@ window.beli=async(uid,harga)=>{
 if(saldoSekarang<harga){alert("Saldo kurang bree, top up dulu");return}
 if(!confirm("Beli UID "+uid+" seharga Rp"+harga.toLocaleString("id-ID")+"?"))return;
 try{
-const cek=await getDoc(doc(db,"terjual",uid));
-if(cek.exists()){alert("Yah stoknya udah habis bree");return}
 const batch=writeBatch(db);
-batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1});
+batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1,terakhirBeli:uid});
+batch.update(doc(db,"stok",uid),{terjual:true});
 batch.set(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser:userSekarang.uid,waktu:serverTimestamp()});
 await batch.commit();
 alert("Berhasil beli UID "+uid+" 🔥");
@@ -177,7 +175,6 @@ alert("Akun jadi bree, saldo Rp0");
 };
 btnLogout.onclick=()=>signOut(auth);
 onSnapshot(collection(db,"stok"),snap=>{semuaStok=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua()});
-onSnapshot(collection(db,"terjual"),snap=>{semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua()});
 onAuthStateChanged(auth,async user=>{
 userSekarang=user;
 if(user){
@@ -192,7 +189,12 @@ misiBelanjaClaimed=snap.data()?.misiBelanjaClaimed||false;
 document.querySelectorAll(".txtSaldo").forEach(el=>el.textContent="Rp"+saldoSekarang.toLocaleString("id-ID"));
 renderSemua();
 });
+onSnapshot(query(collection(db,"terjual"),where("uidUser","==",user.uid)),snap=>{
+semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}));
+renderSemua();
+});
 }else{
+semuaTerjual=[];
 boxAuth.style.display="block";boxToko.style.display="none";menuBawah.style.display="none";
 }
 });
