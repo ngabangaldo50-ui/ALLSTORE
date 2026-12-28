@@ -14,7 +14,7 @@ body{margin:0;background:#fff1f1;padding-bottom:110px}
 .card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 5px 20px #0001;margin-bottom:12px}
 .btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:14px;border-radius:16px;font-weight:bold;border:0;width:100%;cursor:pointer;margin-top:10px;text-align:center;text-decoration:none}
 .btn-putih{background:#fff;color:#222;border:1px solid #ddd}
-.btn:disabled{opacity:.5}
+.btn:disabled{opacity:.5;background:#999}
 input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-top:10px;background:#fff}
 .harga{color:#d90000;font-weight:bold;font-size:21px;margin:8px 0}
 .saldo{color:#d90000;font-weight:bold;font-size:28px}
@@ -24,6 +24,7 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 .filter button.aktif{background:#d90000;color:#fff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
 .produk{background:#fff;border-radius:22px;padding:18px;box-shadow:0 5px 20px #0001}
+.produk.habis{opacity:.55;filter:grayscale(1)}
 .badge{display:inline-block;background:#ffe1e1;color:#d90000;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:999px;margin-bottom:12px}
 .uid{font-weight:bold;font-size:19px;word-break:break-all}
 .menuBawah{position:fixed;left:14px;right:14px;bottom:14px;background:#fff;display:flex;border-radius:999px;box-shadow:0 5px 25px #0003;z-index:99;padding:8px}
@@ -95,14 +96,13 @@ input{width:100%;padding:15px;border:1px solid #eee;border-radius:16px;margin-to
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,writeBatch,serverTimestamp,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,setDoc,getDoc,updateDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const WA_ADMIN="6285119043318";
-const EMAIL_ADMIN="ngabangaldo50@gmail.com";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-let userSekarang=null,saldoSekarang=0,jumlahBelanja=0,misiBelanjaClaimed=false,semuaStok=[],riwayatku=[],filterHarga=0;
+let userSekarang=null,saldoSekarang=0,jumlahBelanja=0,misiBelanjaClaimed=false,semuaStok=[],semuaTerjual=[],filterHarga=0;
 window.pindah=(id,tombol)=>{
 document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("aktif"));
 document.getElementById(id).classList.add("aktif");
@@ -118,19 +118,25 @@ renderSemua();
 };
 inCari.oninput=()=>renderSemua();
 function renderSemua(){
+const terjualSet=new Set(semuaTerjual.map(t=>t.id));
 const q=inCari.value.trim();
-const tersedia=semuaStok.filter(s=>!s.terjual)
+const tampil=semuaStok
 .filter(s=>!filterHarga||s.harga===filterHarga)
-.filter(s=>!q||s.id.includes(q));
-listProduk.innerHTML=tersedia.length?tersedia.map(s=>`
-<div class="produk">
-<span class="badge">INDO</span>
+.filter(s=>!q||s.id.includes(q))
+.sort((a,b)=>terjualSet.has(a.id)-terjualSet.has(b.id));
+listProduk.innerHTML=tampil.length?tampil.map(s=>{
+const habis=terjualSet.has(s.id);
+return `
+<div class="produk ${habis?'habis':''}">
+<span class="badge">${habis?'STOK HABIS':'INDO'}</span>
 <div class="uid">${s.id}</div>
 <div class="harga">Rp ${(s.harga||0).toLocaleString("id-ID")}</div>
-<button class="btn" onclick="beli('${s.id}',${s.harga||0})">Beli Pake Saldo</button>
-<a class="btn btn-putih" target="_blank" href="https://wa.me/${WA_ADMIN}?text=${encodeURIComponent("Bang mau beli UID "+s.id+" harga Rp"+(s.harga||0).toLocaleString("id-ID"))}">Beli via WA</a>
-</div>`).join(""):"<div class='card'>Stok habis bree 😭</div>";
-const punyaku=[...riwayatku].sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
+${habis?`<button class="btn" disabled>Stok Habis</button>`
+:`<button class="btn" onclick="beli('${s.id}',${s.harga||0})">Beli Pake Saldo</button>
+<a class="btn btn-putih" target="_blank" href="https://wa.me/${WA_ADMIN}?text=${encodeURIComponent("Bang mau beli UID "+s.id+" harga Rp"+(s.harga||0).toLocaleString("id-ID"))}">Beli via WA</a>`}
+</div>`}).join(""):"<div class='card'>Stok kosong bree 😭</div>";
+const punyaku=semuaTerjual.filter(t=>userSekarang&&t.uidUser===userSekarang.uid)
+.sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
 listRiwayat.innerHTML=punyaku.length?punyaku.map(t=>`
 <div class="card"><b>UID ${t.id}</b>
 <div class="harga">Rp ${(t.harga||0).toLocaleString("id-ID")}</div>
@@ -145,14 +151,15 @@ window.beli=async(uid,harga)=>{
 if(saldoSekarang<harga){alert("Saldo kurang bree, top up dulu");return}
 if(!confirm("Beli UID "+uid+" seharga Rp"+harga.toLocaleString("id-ID")+"?"))return;
 try{
+const cek=await getDoc(doc(db,"terjual",uid));
+if(cek.exists()){alert("Yah stoknya udah habis bree");return}
 const batch=writeBatch(db);
-batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1,terakhirBeli:uid});
+batch.update(doc(db,"users",userSekarang.uid),{saldo:saldoSekarang-harga,jumlahBelanja:jumlahBelanja+1});
 batch.set(doc(db,"terjual",uid),{harga:harga,email:userSekarang.email,uidUser:userSekarang.uid,waktu:serverTimestamp()});
-batch.update(doc(db,"stok",uid),{terjual:true});
 await batch.commit();
 alert("Berhasil beli UID "+uid+" 🔥");
 window.location.href="https://wa.me/"+WA_ADMIN+"?text="+encodeURIComponent("Bang gua udah beli pake saldo\nUID: "+uid+"\nHarga: Rp"+harga.toLocaleString("id-ID")+"\nEmail: "+userSekarang.email);
-}catch(e){alert("Yah keduluan orang / error: "+e.message)}
+}catch(e){alert("Error: "+e.message)}
 };
 btnMisi.onclick=async()=>{
 try{
@@ -170,6 +177,7 @@ alert("Akun jadi bree, saldo Rp0");
 };
 btnLogout.onclick=()=>signOut(auth);
 onSnapshot(collection(db,"stok"),snap=>{semuaStok=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua()});
+onSnapshot(collection(db,"terjual"),snap=>{semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua()});
 onAuthStateChanged(auth,async user=>{
 userSekarang=user;
 if(user){
@@ -184,17 +192,6 @@ misiBelanjaClaimed=snap.data()?.misiBelanjaClaimed||false;
 document.querySelectorAll(".txtSaldo").forEach(el=>el.textContent="Rp"+saldoSekarang.toLocaleString("id-ID"));
 renderSemua();
 });
-onSnapshot(query(collection(db,"terjual"),where("uidUser","==",user.uid)),snap=>{
-riwayatku=snap.docs.map(d=>({id:d.id,...d.data()}));renderSemua();
-});
-if(user.email===EMAIL_ADMIN){
-onSnapshot(collection(db,"terjual"),async snap=>{
-for(const d of snap.docs){
-const s=await getDoc(doc(db,"stok",d.id));
-if(s.exists()&&!s.data().terjual)await updateDoc(doc(db,"stok",d.id),{terjual:true});
-}
-});
-}
 }else{
 boxAuth.style.display="block";boxToko.style.display="none";menuBawah.style.display="none";
 }
