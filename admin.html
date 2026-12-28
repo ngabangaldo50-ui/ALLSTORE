@@ -59,10 +59,10 @@ const db=getFirestore(app);
 let semuaStok=[],semuaTerjual=[];
 function renderStok(){
 const terjualSet=new Set(semuaTerjual.map(t=>t.id));
-listStok.innerHTML=semuaStok.length?semuaStok
-.sort((a,b)=>terjualSet.has(a.id)-terjualSet.has(b.id))
+listStok.innerHTML=semuaStok.length?[...semuaStok]
+.sort((a,b)=>(a.terjual===true)-(b.terjual===true))
 .map(s=>{
-const habis=terjualSet.has(s.id);
+const habis=s.terjual===true||terjualSet.has(s.id);
 return `<div class="card">
 <span class="badge ${habis?'habis':''}">${habis?'STOK HABIS':'READY'}</span>
 <div class="uid">${s.id}</div>
@@ -82,13 +82,17 @@ listTerjual.innerHTML=semuaTerjual.length?[...semuaTerjual]
 }
 window.balikinStok=async(id)=>{
 if(!confirm("Balikin UID "+id+" jadi READY lagi?"))return;
-try{await deleteDoc(doc(db,"terjual",id));alert("Udah ready lagi bree 🔥")}
-catch(e){alert("Error: "+e.message)}
+try{
+await deleteDoc(doc(db,"terjual",id));
+await updateDoc(doc(db,"stok",id),{terjual:false});
+alert("Udah ready lagi bree 🔥");
+}catch(e){alert("Error: "+e.message)}
 };
 window.tandaiHabis=async(id,harga)=>{
 if(!confirm("Tandai UID "+id+" STOK HABIS?"))return;
 try{
 await setDoc(doc(db,"terjual",id),{harga:harga,email:"admin",uidUser:"admin",waktu:serverTimestamp()});
+await updateDoc(doc(db,"stok",id),{terjual:true});
 alert("Udah ditandai habis bree");
 }catch(e){alert("Error: "+e.message)}
 };
@@ -113,7 +117,7 @@ const uid=inUid.value.trim();
 const harga=parseInt(inHarga.value);
 if(!uid||!harga){alert("UID sama harga isi dulu bree");return}
 try{
-await setDoc(doc(db,"stok",uid),{harga:harga});
+await setDoc(doc(db,"stok",uid),{harga:harga,terjual:false});
 await deleteDoc(doc(db,"terjual",uid));
 inUid.value="";inHarga.value="";
 alert("Stok masuk toko bree 🔥");
