@@ -6,141 +6,139 @@
 <title>Admin ALLSTORE</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#fff1f1;padding:16px}
-.wrap{max-width:700px;margin:auto}
+body{margin:0;background:#fff1f1}
+.header{background:#d90000;color:#fff;text-align:center;padding:24px 16px}
+.header h1{margin:0;font-size:32px}
+.wrap{max-width:760px;margin:auto;padding:20px 16px}
 .card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 5px 20px #0001;margin-bottom:12px}
-.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:14px;border-radius:14px;font-weight:bold;border:0;width:100%;cursor:pointer;margin-top:10px}
+.btn{display:block;background:linear-gradient(90deg,#ff1a1a,#b80000);color:#fff;padding:13px;border-radius:14px;font-weight:bold;border:0;width:100%;cursor:pointer;margin-top:10px}
 .btn-putih{background:#fff;color:#222;border:1px solid #ddd}
-input{width:100%;padding:14px;border:1px solid #ddd;border-radius:14px;margin-top:10px}
-.saldo{color:#d90000;font-weight:bold;font-size:22px}
-h1{text-align:center;color:#d90000}
-h2{margin:22px 0 10px}
+.btn-hijau{background:#0a9d3a}
+input{width:100%;padding:14px;border:1px solid #eee;border-radius:14px;margin-top:10px}
+.harga{color:#d90000;font-weight:bold;font-size:20px;margin:6px 0}
 .kecil{color:#777;font-size:13px}
-.badge{display:inline-block;background:#e6ffe6;color:#008a00;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:999px;margin-top:8px}
-.badge.belum{background:#ffe1e1;color:#d90000}
+.badge{display:inline-block;background:#e1ffe8;color:#0a7d2e;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:999px}
+.badge.habis{background:#eee;color:#666}
+.uid{font-weight:bold;font-size:19px;margin-top:8px;word-break:break-all}
 </style>
 </head>
 <body>
+<div class="header"><h1>ADMIN ALLSTORE</h1></div>
 <div class="wrap">
-<h1>ADMIN ALLSTORE</h1>
-<div class="card" id="boxLogin">
+<div class="card" id="boxAuth">
 <h3>Login Admin</h3>
 <input id="inEmail" type="email" placeholder="Email admin">
 <input id="inPass" type="password" placeholder="Password">
 <button class="btn" id="btnLogin">Login</button>
 </div>
 <div id="boxAdmin" style="display:none">
-<h2>➕ Tambah Stok UID</h2>
 <div class="card">
-<input id="inUid" placeholder="UID contoh: 7777" style="margin-top:0">
-<input id="inHarga" type="number" value="8000" placeholder="Harga">
+<h3>➕ Tambah Stok ID</h3>
+<input id="inUid" placeholder="Nomor UID, mis. 18881888899" inputmode="numeric">
+<input id="inHarga" placeholder="Harga, mis. 8000" inputmode="numeric">
 <button class="btn" id="btnTambah">Tambah ke Toko</button>
 </div>
 <h2>📦 Stok di Toko</h2>
-<div id="stokList"></div>
-<h2>🧾 Riwayat Pembelian Berhasil</h2>
-<div id="riwayat"></div>
-<h2>👥 User, Saldo & Belanja</h2>
-<input id="cari" placeholder="Cari email / nama user...">
-<div id="list" style="margin-top:12px"></div>
+<div id="listStok"></div>
+<h2>👥 User / Isi Saldo</h2>
+<div id="listUser"></div>
+<h2>🧾 Riwayat Terjual</h2>
+<div id="listTerjual"></div>
 <button class="btn btn-putih" id="btnLogout">Logout</button>
 </div>
 </div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,updateDoc,deleteDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,setDoc,deleteDoc,updateDoc,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const EMAIL_ADMIN="ngabangaldo50@gmail.com";
 const firebaseConfig={apiKey:"AIzaSyDuDtxRFvvIWuTvK3yFcxSOCOPyjVjrytQ",authDomain:"allstore-9ebd9.firebaseapp.com",projectId:"allstore-9ebd9",storageBucket:"allstore-9ebd9.firebasestorage.app",messagingSenderId:"450642306066",appId:"1:450642306066:web:d90494793a04907a0024cb"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-let semuaUser=[],semuaTerjual=[];
-
-function belanjaUser(u){
-return semuaTerjual.filter(t=>t.uidUser===u.id||t.email===u.email);
+let semuaStok=[],semuaTerjual=[];
+function renderStok(){
+const terjualSet=new Set(semuaTerjual.map(t=>t.id));
+listStok.innerHTML=semuaStok.length?semuaStok
+.sort((a,b)=>terjualSet.has(a.id)-terjualSet.has(b.id))
+.map(s=>{
+const habis=terjualSet.has(s.id);
+return `<div class="card">
+<span class="badge ${habis?'habis':''}">${habis?'STOK HABIS':'READY'}</span>
+<div class="uid">${s.id}</div>
+<div class="harga">Rp ${(s.harga||0).toLocaleString("id-ID")}</div>
+${habis
+?`<button class="btn btn-hijau" onclick="balikinStok('${s.id}')">↩️ Balikin ke Toko</button>`
+:`<button class="btn btn-putih" onclick="tandaiHabis('${s.id}',${s.harga||0})">Tandai Stok Habis</button>`}
+<button class="btn" onclick="hapusStok('${s.id}')">Hapus Stok</button>
+</div>`}).join(""):"<div class='card'>Stok kosong bree</div>";
+listTerjual.innerHTML=semuaTerjual.length?[...semuaTerjual]
+.sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0))
+.map(t=>`<div class="card"><b>UID ${t.id}</b>
+<div class="harga">Rp ${(t.harga||0).toLocaleString("id-ID")}</div>
+<div class="kecil">${t.email||""} ${t.waktu?"• "+t.waktu.toDate().toLocaleString("id-ID"):""}</div>
+<button class="btn btn-hijau" onclick="balikinStok('${t.id}')">↩️ Balikin ke Toko</button>
+</div>`).join(""):"<div class='card'>Belum ada yang terjual</div>";
 }
-function render(){
-const q=cari.value.toLowerCase();
-list.innerHTML=semuaUser.filter(u=>(u.email||"").toLowerCase().includes(q)||(u.nama||"").toLowerCase().includes(q)).map(u=>{
-const b=belanjaUser(u);
-const total=b.reduce((a,t)=>a+(t.harga||0),0);
-return `
-<div class="card">
-<b>${u.nama||"User"}</b><br>${u.email||""}
-<div class="saldo">Rp${(u.saldo||0).toLocaleString("id-ID")}</div>
-<div>🛒 Belanja berhasil: <b>${b.length}x</b></div>
-<div>💸 Total belanja: <b>Rp${total.toLocaleString("id-ID")}</b></div>
-<div>🎁 Misi belanja 5x: <b>${Math.min(b.length,5)}/5</b> ${u.misiBelanjaClaimed?"(udah klaim Rp5.000)":"(belum klaim)"}</div>
-<span class="badge ${b.length?"":"belum"}">${b.length?"✅ Beneran udah belanja":"❌ Belum pernah belanja"}</span>
-${b.length?`<div class="kecil" style="margin-top:8px">UID dibeli: ${b.map(t=>t.id).join(", ")}</div>`:""}
-<button class="btn" onclick="topup('${u.id}',${u.saldo||0})">+ Top Up Saldo</button>
-</div>`}).join("")||"<div class='card'>Belum ada user</div>";
-}
-window.topup=async(id,saldoLama)=>{
-const nominal=prompt("Top up berapa? Contoh: 10000");
-if(!nominal)return;
-const n=parseInt(nominal);
-if(isNaN(n)||n<=0){alert("Nominal nggak bener bree");return}
-try{await updateDoc(doc(db,"users",id),{saldo:saldoLama+n});alert("Berhasil! Saldo nambah Rp"+n.toLocaleString("id-ID"))}
+window.balikinStok=async(id)=>{
+if(!confirm("Balikin UID "+id+" jadi READY lagi?"))return;
+try{await deleteDoc(doc(db,"terjual",id));alert("Udah ready lagi bree 🔥")}
 catch(e){alert("Error: "+e.message)}
 };
-window.balikin=async(uidProduk)=>{
-if(!confirm("Balikin stok UID "+uidProduk+"? Riwayatnya ikut kehapus, hitungan belanja user ikut kurang"))return;
-try{await deleteDoc(doc(db,"terjual",uidProduk));alert("Stok balik bree")}
-catch(e){alert("Error: "+e.message)}
+window.tandaiHabis=async(id,harga)=>{
+if(!confirm("Tandai UID "+id+" STOK HABIS?"))return;
+try{
+await setDoc(doc(db,"terjual",id),{harga:harga,email:"admin",uidUser:"admin",waktu:serverTimestamp()});
+alert("Udah ditandai habis bree");
+}catch(e){alert("Error: "+e.message)}
 };
-window.hapusStok=async(uid)=>{
-if(!confirm("Hapus UID "+uid+" dari toko?"))return;
-try{await deleteDoc(doc(db,"stok",uid));alert("Kehapus bree")}
-catch(e){alert("Error: "+e.message)}
+window.hapusStok=async(id)=>{
+if(!confirm("Hapus permanen UID "+id+" dari toko?"))return;
+try{
+await deleteDoc(doc(db,"stok",id));
+await deleteDoc(doc(db,"terjual",id));
+alert("Stok kehapus bree");
+}catch(e){alert("Error: "+e.message)}
+};
+window.isiSaldo=async(uid)=>{
+const jumlah=parseInt(document.getElementById("saldo-"+uid).value);
+if(!jumlah){alert("Isi jumlahnya dulu bree");return}
+try{
+await updateDoc(doc(db,"users",uid),{saldo:increment(jumlah)});
+alert("Saldo nambah Rp"+jumlah.toLocaleString("id-ID")+" 🔥");
+}catch(e){alert("Error: "+e.message)}
 };
 btnTambah.onclick=async()=>{
 const uid=inUid.value.trim();
 const harga=parseInt(inHarga.value);
-if(!uid||isNaN(harga)||harga<=0){alert("UID sama harga isi dulu bree");return}
+if(!uid||!harga){alert("UID sama harga isi dulu bree");return}
 try{
-await setDoc(doc(db,"stok",uid),{harga:harga,waktu:serverTimestamp()});
-await deleteDoc(doc(db,"terjual",uid)).catch(()=>{});
-inUid.value="";
-alert("UID "+uid+" masuk toko bree 🔥");
+await setDoc(doc(db,"stok",uid),{harga:harga});
+await deleteDoc(doc(db,"terjual",uid));
+inUid.value="";inHarga.value="";
+alert("Stok masuk toko bree 🔥");
 }catch(e){alert("Error: "+e.message)}
 };
-cari.oninput=render;
 btnLogin.onclick=async()=>{try{await signInWithEmailAndPassword(auth,inEmail.value,inPass.value)}catch(e){alert("Error: "+e.message)}};
 btnLogout.onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
-if(user&&user.email==="ngabangaldo50@gmail.com"){
-boxLogin.style.display="none";boxAdmin.style.display="block";
-onSnapshot(collection(db,"stok"),snap=>{
-const data=snap.docs.map(d=>({id:d.id,...d.data()}));
-stokList.innerHTML=data.length?data.map(s=>`
-<div class="card">
-<b>UID ${s.id}</b>
-<div class="saldo">Rp${(s.harga||0).toLocaleString("id-ID")}</div>
-<button class="btn btn-putih" onclick="hapusStok('${s.id}')">🗑️ Hapus Stok</button>
-</div>`).join(""):"<div class='card'>Stok kosong, tambah di atas bree</div>";
-},e=>alert("Error stok: "+e.message));
+if(user&&user.email===EMAIL_ADMIN){
+boxAuth.style.display="none";boxAdmin.style.display="block";
+onSnapshot(collection(db,"stok"),snap=>{semuaStok=snap.docs.map(d=>({id:d.id,...d.data()}));renderStok()});
+onSnapshot(collection(db,"terjual"),snap=>{semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}));renderStok()});
 onSnapshot(collection(db,"users"),snap=>{
-semuaUser=snap.docs.map(d=>({id:d.id,...d.data()}));
-render();
-},e=>alert("Error: "+e.message));
-onSnapshot(collection(db,"terjual"),snap=>{
-semuaTerjual=snap.docs.map(d=>({id:d.id,...d.data()}))
-.sort((a,b)=>(b.waktu?.seconds||0)-(a.waktu?.seconds||0));
-riwayat.innerHTML=semuaTerjual.length?semuaTerjual.map(t=>`
-<div class="card">
-<b>UID ${t.id}</b> <span class="badge">✅ Berhasil</span>
-<div class="saldo">Rp${(t.harga||0).toLocaleString("id-ID")}</div>
-<div>${t.email||""}</div>
-<div class="kecil">${t.waktu?t.waktu.toDate().toLocaleString("id-ID"):""}</div>
-<button class="btn btn-putih" onclick="balikin('${t.id}')">↩️ Balikin Stok</button>
-</div>`).join(""):"<div class='card'>Belum ada yang beli bree</div>";
-render();
-},e=>alert("Error: "+e.message));
-}else if(user){
-alert("Lu bukan admin bree");signOut(auth);
+listUser.innerHTML=snap.docs.map(d=>{
+const u=d.data();
+return `<div class="card"><b>${u.nama||"User"}</b>
+<div class="kecil">${u.email||""}</div>
+<div class="harga">Saldo: Rp ${(u.saldo||0).toLocaleString("id-ID")}</div>
+<input id="saldo-${d.id}" placeholder="Jumlah isi saldo, mis. 10000" inputmode="numeric">
+<button class="btn" onclick="isiSaldo('${d.id}')">Isi Saldo</button>
+</div>`}).join("")||"<div class='card'>Belum ada user</div>";
+});
 }else{
-boxLogin.style.display="block";boxAdmin.style.display="none";
+if(user){alert("Ini bukan akun admin bree");signOut(auth)}
+boxAuth.style.display="block";boxAdmin.style.display="none";
 }
 });
 </script>
